@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+
+venv/
+.env
+
+screenshots/
+source_pages/
+target_pages/
+uploads/
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.xlsx
+.idea/
+.vscode/
