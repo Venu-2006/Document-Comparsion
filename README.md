@@ -5,13 +5,13 @@ AI-powered PDF comparison tool using:
 - Streamlit
 - OpenCV
 - OCR
-- Gemini AI
+
 
 ## Features
 
 - PDF comparison
 - OCR extraction
-- AI-powered change analysis
+- change analysis
 - Executive summary
 - PDF report export
 - Excel report export
