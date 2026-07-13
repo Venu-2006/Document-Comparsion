@@ -69,7 +69,7 @@ def compare_pages(source_img, target_img):
 
     kernel = cv2.getStructuringElement(
     cv2.MORPH_RECT,
-    (15, 15)
+    (5, 5)
 )
 
     thresh = cv2.dilate(
@@ -79,11 +79,11 @@ def compare_pages(source_img, target_img):
 )
 
     # Optional cleanup
-    thresh = cv2.morphologyEx(
-        thresh,
-        cv2.MORPH_CLOSE,
-        kernel
-    )
+    #thresh = cv2.morphologyEx(
+     #   thresh,
+     #   cv2.MORPH_CLOSE,
+     #   kernel
+    #)
 
     contours, _ = cv2.findContours(
         thresh,
@@ -179,7 +179,7 @@ def save_changes(
         "screenshots",
         exist_ok=True
     )
-
+# 
     source_marked = img1.copy()
     target_marked = img2.copy()
 
@@ -197,20 +197,24 @@ def save_changes(
 
     for contour in contours:
 
-        area = cv2.contourArea(
-            contour
-        )
+        area = cv2.contourArea(contour)
 
-        if area < 5000:
+        # Ignore tiny OCR noise
+        if area < 100:
             continue
 
-        boxes.append(
-            cv2.boundingRect(
-                contour
-            )
-        )
+        x, y, w, h = cv2.boundingRect(contour)
 
-    
+        # Ignore long paragraph contours
+        #if w > 400 or h > 150:
+        #    continue
+
+        boxes.append((x, y, w, h))
+
+        print(
+            f"BOX={x},{y},{w},{h}",
+            f"AREA={w*h}"
+        )
 
     count = 0
 
@@ -220,22 +224,6 @@ def save_changes(
         w,
         h
     ) in boxes:
-
-        cv2.rectangle(
-            source_marked,
-            (x, y),
-            (x + w, y + h),
-            (0, 0, 255),
-            3
-        )
-
-        cv2.rectangle(
-            target_marked,
-            (x, y),
-            (x + w, y + h),
-            (0, 0, 255),
-            3
-        )
 
         source_crop = img1[
             y:y+h,
@@ -264,7 +252,12 @@ def save_changes(
         ) as f:
 
             f.write(str(y))
+        with open(
+            f"screenshots/page_{page_num}_change_{count}_xy.txt",
+            "w"
+        ) as f:
 
+           f.write(f"{x},{y}")
     cv2.imwrite(
         f"screenshots/page_{page_num}_source_marked.png",
         source_marked
@@ -280,6 +273,32 @@ def save_changes(
     )
 
     return count
+def draw_word_boxes(
+    image,
+    changes,
+    box_key
+):
+
+    for change in changes:
+
+        box = change[box_key]
+
+        padding_x = 8
+        padding_y = 6
+
+        x = max(0, box["x"] - padding_x)
+        y = max(0, box["y"] - padding_y)
+
+        w = box["w"] + (padding_x * 2)
+        h = box["h"] + (padding_y * 2)
+
+        cv2.rectangle(
+            image,
+            (x, y),
+            (x + w, y + h),
+            (0, 0, 255),
+            6
+        )
 def clear_screenshots():
 
     if not os.path.exists("screenshots"):

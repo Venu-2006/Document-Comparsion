@@ -1,7 +1,40 @@
 import difflib
 import re
 
+def build_word_level_changes(
+    source_text,
+    target_text
+):
+    source_words = source_text.split()
+    target_words = target_text.split()
 
+    matcher = difflib.SequenceMatcher(
+        None,
+        source_words,
+        target_words
+    )
+
+    changes = []
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+
+        if tag == "replace":
+
+            old_text = " ".join(
+                source_words[i1:i2]
+            )
+
+            new_text = " ".join(
+                target_words[j1:j2]
+            )
+
+            if old_text and new_text:
+
+                changes.append(
+                    f"{old_text} → {new_text}"
+                )
+
+    return changes
 def _clip_text(text: str, limit: int = 6000) -> str:
     text = text.strip()
     if len(text) <= limit:
@@ -141,12 +174,24 @@ def generate_page_summary(
     source_text,
     target_text
 )
-    
+    word_changes = []
     summary_parts = [
         f"Page {page_number}"
     ]
 
-    if (
+    if word_changes:
+
+        summary_parts.append(
+            "\nText Changes:"
+        )
+
+        for change in word_changes[:10]:
+
+            summary_parts.append(
+                f"\n• {change}"
+            )
+
+    elif (
         not has_structured_changes
         and
         line_changes

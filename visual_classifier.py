@@ -74,6 +74,13 @@ def classify_visual_change(
         )
     )
     
+    if similarity > 0.95 and edge_diff < 5:
+
+        return {
+            "type": "No Visual Change",
+            "confidence": 0
+        }
+
     if similarity < 0.30:
 
         return {
@@ -96,6 +103,6 @@ def classify_visual_change(
         }
 
     return {
-        "type": "Minor Visual Change",
-        "confidence": 70
+        "type": "No Visual Change",
+        "confidence": 0
     }

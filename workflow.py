@@ -9,7 +9,7 @@ from table_detector import analyze_table_change
 from PIL import Image
 from formatting_analyzer import analyze_formatting
 from logo_detector import analyze_logo_change
-
+from ocr_word_diff import find_word_changes
 def run_comparison():
 
     results = []
@@ -95,7 +95,15 @@ def run_comparison():
         target_original = (
             f"screenshots/page_{page_no}_target_original.png"
         )
+        page_ocr_changes = find_word_changes(
+            source_original,
+            target_original
+        )
 
+        print(
+            "PAGE OCR CHANGES:",
+            page_ocr_changes
+        )
         source_marked = (
             f"screenshots/page_{page_no}_source_marked.png"
         )
@@ -205,6 +213,11 @@ def run_comparison():
                         source_len,
                         target_len
                     )
+                    print(
+                        f"REGION={region}",
+                        f"TEXT={text_length}",
+                        f"AREA={crop_area}"
+                    )
                     aspect_ratio = (
                         crop_width / crop_height
                         if crop_height > 0
@@ -218,6 +231,11 @@ def run_comparison():
                             text_length < 10
                             and
                             aspect_ratio < 3
+                        )
+                    print(
+                            f"AREA={crop_area} "
+                            f"TEXT={text_length} "
+                            f"RATIO={aspect_ratio}"
                         )
                     logo_result = {
                         "logo_change": False,
@@ -272,16 +290,20 @@ def run_comparison():
                     )
                     print("TABLE =", table_result)        # TABLE
                     
-                    
+                    print(
+                        f"LOGO={logo_result['logo_change']} "
+                        f"HEADER={is_header_footer}"
+                    )
                     if (
                         logo_result["logo_change"]
                         and
                         is_header_footer
-                        
+                        and
+                        logo_regions == 0
                     ):
 
                         
-
+                     if logo_regions == 0:
                         logo_regions += 1
 
                         change_stats["logo"] += 1
@@ -292,7 +314,13 @@ def run_comparison():
 
                         continue
                     
-                    if table_result["table_change"]:
+                    if (
+                        table_result["table_change"]
+                        and
+                        table_regions == 0
+                        and
+                        crop_area < 500000
+                    ):
 
                         table_regions += 1
 
@@ -307,9 +335,10 @@ def run_comparison():
                         is_table_region = True
                         # FORMATTING
 
-                    if formatting_result[
-                            "formatting_change"
-                        ]:
+                    if (
+                            
+                            formatting_result["formatting_change"]
+                        ):
 
                             formatting_regions += 1
 
@@ -327,11 +356,10 @@ def run_comparison():
                             )
 
                             
-                    # Large region
-                    # VISUAL DETECTION
+                    
                     if not is_table_region:
 
-                        if text_length > 20:
+                        if crop_area < 15000:
 
                             visual_result = {
                                 "type": "No Visual Change",
@@ -344,62 +372,108 @@ def run_comparison():
                                 source_crop,
                                 target_crop
                             )
-                                            
-
-                        print(
-                            "VISUAL =",
-                            visual_result
-                        )
-
-                        if visual_result["confidence"] >= 70:
+                           
+                        if (
+                            visual_result["confidence"] >= 80
+                            and
+                            visual_result["type"] != "No Visual Change"
+                        ):
 
                             visual_regions += 1
 
                             change_stats["visual"] += 1
 
                             region_summary += (
-                                f"\n\n• "
-                                f"{visual_result['type']}"
+                                f"\n\n• {visual_result['type']}"
+                            )
+                        print(
+                            "VISUAL =",
+                            visual_result
+                        )
+
+                        
+                    
+                    ocr_changes = page_ocr_changes
+
+                    if len(ocr_changes) > 0:
+
+                        source_marked_path = (
+                            f"screenshots/page_{page_no}_source_marked.png"
+                        )
+
+                        target_marked_path = (
+                            f"screenshots/page_{page_no}_target_marked.png"
+                        )
+
+                        source_marked_img = cv2.imread(
+                            source_marked_path
+                        )
+
+                        target_marked_img = cv2.imread(
+                            target_marked_path
+                        )
+
+                        xy_file = (
+                            f"screenshots/page_{page_no}_change_{region}_xy.txt"
+                        )
+
+                        with open(xy_file) as f:
+
+                            crop_x, crop_y = map(
+                                int,
+                                f.read().split(",")
                             )
 
-                    # LAYOUT DETECTION
+                        
+                        
+                        print("OCR BOXES:")
+                        print(page_ocr_changes)
+                           
+                        print("DRAWING OCR CHANGES:")
+                        print(page_ocr_changes)
+                        draw_word_boxes(
+                            source_marked_img,
+                            page_ocr_changes,
+                            "source_box"
+                            
+                        )
 
-                    if (
-                        crop_area > 200000
-                        and
-                        text_length > 20
-                        and
-                        not is_table_region
-                        and
-                        not logo_result["logo_change"]
-                    ):
+                        draw_word_boxes(
+                            target_marked_img,
+                            page_ocr_changes,
+                            "target_box"
+                            
+                        )
+                        print("PAGE OCR CHANGES:", page_ocr_changes)
+                        cv2.imwrite(
+                            source_marked_path,
+                            source_marked_img
+                        )
 
-                        layout_regions += 1
+                        cv2.imwrite(
+                            target_marked_path,
+                            target_marked_img
+                        )
 
-                        change_stats["layout"] += 1
-                    # Medium text region
-                    elif text_length > 20:
-
-                        layout_regions += 1
-                        change_stats["layout"] += 1
-
-                    # Small text region
-                    elif text_length > 0:
-
-                        text_regions += 1
-                        change_stats["text"] += 1
-
-                    # No OCR text detected
-                    else:
-
-                        visual_regions += 1
-                        change_stats["visual"] += 1
+                    
+                    
+                    
+                        
+                        
                 except Exception as e:
 
                     print(
                         f"Region {region} Error: {e}"
                     )
+            if len(page_ocr_changes) > 0:
 
+                        change_stats["text"] = len(page_ocr_changes)
+
+                        for change in page_ocr_changes:
+
+                            summary += (
+                                f"\n• {change['old']} → {change['new']}"
+                            )
             # --------------------------
             # Region Summary
             # --------------------------

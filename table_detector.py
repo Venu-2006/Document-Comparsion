@@ -48,24 +48,54 @@ def detect_table(image_path):
     )
 
     table_pixels = cv2.countNonZero(
-        table_mask
-    )
+            table_mask
+        )
+
     print(
-        f"TABLE_PIXELS={table_pixels}"
-    )
-    return table_pixels
+            f"TABLE_PIXELS={table_pixels}"
+        )
+
+    contours, _ = cv2.findContours(
+            table_mask,
+            cv2.RETR_EXTERNAL,
+            cv2.CHAIN_APPROX_SIMPLE
+        )
+
+    if len(contours) == 0:
+
+            return {
+                "pixels": table_pixels,
+                "box": None
+            }
+
+    largest = max(
+            contours,
+            key=cv2.contourArea
+        )
+
+    x, y, w, h = cv2.boundingRect(
+            largest
+        )
+
+    return {
+            "pixels": table_pixels,
+            "box": (x, y, w, h)
+        }
 def analyze_table_change(
     source_crop,
     target_crop
 ):
 
-    source_pixels = detect_table(
+    source_table = detect_table(
         source_crop
     )
 
-    target_pixels = detect_table(
+    target_table = detect_table(
         target_crop
     )
+
+    source_pixels = source_table["pixels"]
+    target_pixels = target_table["pixels"]
 
     if (
         source_pixels < 10000
@@ -103,7 +133,9 @@ def analyze_table_change(
 
         return {
             "table_change": True,
-            "type": "Table Modified"
+            "type": "Table Modified",
+            "source_box": source_table["box"],
+            "target_box": target_table["box"]
         }
 
     return {

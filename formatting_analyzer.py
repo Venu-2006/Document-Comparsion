@@ -96,10 +96,17 @@ def analyze_formatting(
     source_text_pixels = source[
         mask_source > 0
     ]
-
     target_text_pixels = target[
         mask_target > 0
     ]
+    print(
+    f"TEXT PIXELS SOURCE = {len(source_text_pixels)}"
+)
+
+    print(
+        f"TEXT PIXELS TARGET = {len(target_text_pixels)}"
+    )
+    
 
     if (
         len(source_text_pixels) == 0
@@ -147,8 +154,23 @@ def analyze_formatting(
         source_font
     )
 
+    source_text = pytesseract.image_to_string(
+        source
+    ).strip()
+
+    target_text = pytesseract.image_to_string(
+        target
+    ).strip()
+
+    print("\n===================")
+    print("SOURCE TEXT:")
+    print(source_text)
+
+    print("\nTARGET TEXT:")
+    print(target_text)
+
     print(
-        f"SOURCE_FONT={source_font:.2f}"
+        f"\nSOURCE_FONT={source_font:.2f}"
     )
 
     print(
@@ -159,13 +181,13 @@ def analyze_formatting(
 
     changes = []
 
-    if color_diff > 20:
+    if color_diff > 50:
 
         changes.append(
             "Font Color Changed"
         )
 
-    if abs(font_diff) > 3:
+    if abs(font_diff) > 10:
 
         if font_diff > 0:
 
